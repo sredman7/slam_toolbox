@@ -52,7 +52,7 @@ An overview of how the map was generated is presented below:
 
 # Support and Contribution
 
-If you have any questions on use or configuration, please post your questions on [ROS Answers](answers.ros.org) and someone from the community will work their hardest to get back to you. Tangible issues in the codebase or feature requests should be made with GitHub issues.  
+If you have any questions on use or configuration, please post your questions on [Robotics Stack Exchange](https://robotics.stackexchange.com) with the `slam` and `ros2` tags and someone from the community will work their hardest to get back to you. Tangible issues in the codebase or feature requests should be made with GitHub issues.  
 
 If you're interested in contributing to this project in a substantial way, please file a public GitHub issue on your new feature / patch. If for some reason the development of this feature is sensitive, please email the maintainers at their email addresses listed in the `package.xml` file. 
 
@@ -70,6 +70,19 @@ If you have previously existing serialized files (e.g. not `pgm` maps, but `.pos
 - Take the raw data and rerun the SLAM sessions to get a new serialized file with the right content
 
 More of the conversation can be seen on tickets #198 and #281. I apologize for the inconvenience, however this solves a very large bug that was impacting a large number of users. I've worked hard to make sure there's a viable path forward for everyone.
+
+# Multi-Robot SLAM
+
+`decentralized_multirobot_slam_toolbox_node` extends slam_toolbox for multi-robot mapping. Each robot runs its own slam_toolbox instance under a unique namespace; localized scans are exchanged to align peer pose graphs over a shared global frame.
+
+👉 See **[docs/decentralized_multi_robot_slam.md](docs/decentralized_multi_robot_slam.md)** for details on:
+- Multi-Robot mapping
+- Decentralized multi-robot slam architecture
+- How to set up the shared global frame
+- What topics are shared (and why)
+- Example launch files & demo package
+
+![multirobot_slam](images/decentralized_multirobot/multi-robot_mapping.gif?raw=true "Multi-Robot SLAM")
 
 # LifeLong Mapping
 
@@ -110,6 +123,7 @@ To enable, set `mode: localization` in the configuration file to allow for the C
 To minimize the amount of changes required for moving to this mode over AMCL, we also expose a subscriber to the `/initialpose` topic used by AMCL to relocalize to a position, which also hooks up to the `2D Pose Estimation` tool in RVIZ. This way you can enter localization mode with our approach but continue to use the same API as you expect from AMCL for ease of integration.
 
 In summary, this approach I dub `elastic pose-graph localization` is where we take existing map pose-graphs and localized with-in them with a rolling window of recent scans. This way we can localize in an existing map using the scan matcher, but not update the underlaying map long-term should something go wrong. It can be considered a replacement to AMCL and results is not needing any .pgm maps ever again. The lifelong mapping/continuous slam mode above will do better if you'd like to modify the underlying graph while moving. This method of localization might not be suitable for all applications, it does require quite a bit of tuning for your particular robot and needs high quality odometry. If in doubt, you're always welcome to use other 2D map localizers in the ecosystem like AMCL. For most beginners or users looking for a good out of the box experience, I'd recommend AMCL. 
+
 
 ## Tools 
 
@@ -254,6 +268,8 @@ The following settings and options are exposed to you. My default configuration 
 
 `resolution` - Resolution of the 2D occupancy map to generate
 
+`min_laser_range` - Minimum laser range to use for 2D occupancy map rasterizing
+
 `max_laser_range` - Maximum laser range to use for 2D occupancy map rasterizing
 
 `minimum_time_interval` - The minimum duration of time between scans to be processed in synchronous mode
@@ -266,10 +282,6 @@ The following settings and options are exposed to you. My default configuration 
 
 `minimum_travel_distance` - Minimum distance of travel before processing a new scan
 
-`minimum_travel_heading` - Minimum changing in heading to justify an update.
-
-`check_min_dist_and_heading_precisely` - Whether to always check if either *`minimum_travel_distance`* or *`minimum_travel_heading`* is satisfied. With the default value *`false`*, the behavior suits most cases where, for example, rotational odometry is poor.
-
 `localization_on_configure` - Set to true to set the localization mode to localization during node on_configure transition. Set to false to set the localization mode to mapping instead. Only applies to `map_and_localization_slam_toolbox` node.
 
 ## Matcher Params
@@ -277,6 +289,8 @@ The following settings and options are exposed to you. My default configuration 
 `use_scan_matching` - whether to use scan matching to refine odometric pose (uh, why would you not?)
 
 `use_scan_barycenter` - Whether to use the barycenter or scan pose
+
+`minimum_travel_heading` - Minimum changing in heading to justify an update
 
 `scan_buffer_size` - The number of scans to buffer into a chain, also used as the number of scans in the circular buffer of localization mode
 
@@ -341,7 +355,7 @@ rosdep install -q -y -r --from-paths src --ignore-src
 Or install via apt
 
 ```
-apt install ros-jazzy-slam-toolbox
+apt install ros-eloquent-slam-toolbox
 ```
 
 Run your colcon build procedure of choice.
