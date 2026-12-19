@@ -13,7 +13,7 @@ $(var namespace)/slam_toolbox:
     odom_frame: global_odom
     map_frame: map
     base_frame: base_footprint
-    scan_topic: scan
+    scan_topic: scan_resampled
     mode: mapping #localization
 
     # if you'd like to immediately start continuing a map at a given pose
